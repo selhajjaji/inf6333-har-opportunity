@@ -1,0 +1,38 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# --- Environnement virtuel ---
+.venv/
+venv/
+
+# --- Données (trop volumineuses ; on garde seulement les .gitkeep) ---
+data/**
+!data/raw/
+!data/processed/
+!data/**/.gitkeep
+
+# --- Modèles entraînés ---
+*.pt
+*.pth
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- Documents du cours (fournis par la professeure, non redistribués) ---
+INF6333_*.pdf
+ProjetAAI_*.pdf
+
+# --- Windows ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# --- Éditeurs ---
+.vscode/
+.idea/

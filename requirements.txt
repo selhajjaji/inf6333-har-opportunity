@@ -1,0 +1,13 @@
+# Index PyTorch CPU (roues torch sans CUDA) ; PyPI reste l'index principal
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+PyWavelets
+tqdm
+jupyter
+torch
