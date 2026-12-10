@@ -30,6 +30,17 @@ PyTorch est installé en version CPU (index `download.pytorch.org/whl/cpu` décl
 
 Les scripts se lancent depuis la racine du projet : `python -m src.<module>`.
 
+## Utilisation
+
+```powershell
+python -m src.download   # télécharge et décompresse Opportunity dans data/raw/ (~292 Mo)
+python -m src.data       # prétraitement -> data/processed/windows_2s_50.npz
+python -m src.explore    # figures (results/figures/) et data_summary.csv (results/metrics/)
+```
+
+Options du prétraitement : `python -m src.data --help` (longueur de fenêtre, chevauchement,
+fréquence de coupure, ondelettes, etc.).
+
 ## Structure
 
 ```
