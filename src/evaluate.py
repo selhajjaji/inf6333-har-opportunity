@@ -112,14 +112,16 @@ def model_size_bytes(model) -> int:
 def run_protocol(protocol: str, model_name: str, make_model: Callable, X: np.ndarray,
                  y: np.ndarray, subject: np.ndarray, session: np.ndarray,
                  class_names: list[str], on_fold_end: Callable | None = None,
-                 verbose: bool = True) -> dict:
+                 verbose: bool = True, metrics_dir: Path = METRICS_DIR,
+                 fig_dir: Path = FIG_DIR) -> dict:
     """Entraîne et évalue un modèle sur tous les plis d'un protocole, puis sauvegarde.
 
     make_model(fold) doit retourner un modèle NON entraîné (fold : objet Fold).
     on_fold_end(fold, model) est appelé après chaque pli (ex. pour récupérer les hyperparamètres
     choisis ou les importances) ; sa valeur de retour (dict ou None) est ajoutée au CSV.
     Fichiers produits : results/metrics/<modèle>_<protocole>_folds.csv, ..._summary.json,
-    results/figures/confusion_<modèle>_<protocole>.png.
+    results/figures/confusion_<modèle>_<protocole>.png (répertoires modifiables avec
+    metrics_dir et fig_dir, par exemple pour vérifier une reproduction sans rien écraser).
     """
     n_classes = len(class_names)
     rows, cm_total = [], np.zeros((n_classes, n_classes), dtype=np.int64)
@@ -150,7 +152,7 @@ def run_protocol(protocol: str, model_name: str, make_model: Callable, X: np.nda
 
     df = pd.DataFrame(rows)
     summary = summarize(df, cm_total, class_names, model_name, protocol)
-    save_results(df, summary, cm_total, class_names, model_name, protocol)
+    save_results(df, summary, cm_total, class_names, model_name, protocol, metrics_dir, fig_dir)
     return summary
 
 
@@ -216,15 +218,16 @@ def plot_confusion(cm: np.ndarray, class_names: list[str], title: str, out: Path
 
 
 def save_results(df: pd.DataFrame, summary: dict, cm_total: np.ndarray, class_names: list[str],
-                 model_name: str, protocol: str) -> None:
+                 model_name: str, protocol: str, metrics_dir: Path = METRICS_DIR,
+                 fig_dir: Path = FIG_DIR) -> None:
     """Écrit le CSV par pli, le JSON de synthèse et la figure de la matrice de confusion."""
-    METRICS_DIR.mkdir(parents=True, exist_ok=True)
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    fig_dir.mkdir(parents=True, exist_ok=True)
     stem = f"{model_name}_{protocol}"
-    df.to_csv(METRICS_DIR / f"{stem}_folds.csv", index=False, float_format="%.6g")
-    (METRICS_DIR / f"{stem}_summary.json").write_text(
+    df.to_csv(metrics_dir / f"{stem}_folds.csv", index=False, float_format="%.6g")
+    (metrics_dir / f"{stem}_summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     plot_confusion(cm_total, class_names,
                    f"{model_name} — protocole ({protocol}) {PROTOCOLS[protocol]}\n"
                    f"matrice cumulée sur {len(df)} plis, normalisée par ligne",
-                   FIG_DIR / f"confusion_{stem}.png")
+                   fig_dir / f"confusion_{stem}.png")

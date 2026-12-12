@@ -1,0 +1,25 @@
+Fils : torch 1, OMP_NUM_THREADS=1
+Pli S1 de (b) : 14043 fenêtres d'entraînement, 5164 de test, 300 pour la latence
+Caractéristiques recalculées identiques au fichier : True (écart max 0.00e+00)
+rf       entraîné en   73.2 s (1 fil) ; F1 macro test 0.925058 (référence 0.925058)
+   latence    47.3159 ms/fenêtre (       21 fenêtres/s)
+   débit       0.9955 ms/fenêtre (     1005 fenêtres/s)
+svm      entraîné en   16.8 s (1 fil) ; F1 macro test 0.942237 (référence 0.942237)
+   latence    25.4716 ms/fenêtre (       39 fenêtres/s)
+   débit       2.3529 ms/fenêtre (      425 fenêtres/s)
+cnn      entraîné en  187.3 s (1 fil) ; F1 macro test 0.795023 (référence 0.866057)
+   latence     0.6678 ms/fenêtre (     1498 fenêtres/s)
+   débit       0.1705 ms/fenêtre (     5864 fenêtres/s)
+cnn_aug  entraîné en  128.5 s (1 fil) ; F1 macro test 0.834632 (référence 0.838371)
+   latence     0.7108 ms/fenêtre (     1407 fenêtres/s)
+   débit       0.1719 ms/fenêtre (     5818 fenêtres/s)
+
+     model     mode  n_windows  total_ms_per_window  features_ms_per_window  predict_ms_per_window  windows_per_s  total_ms_min  total_ms_max  train_time_1thread_s  f1_macro_test  f1_macro_reference
+0       rf  latence        300              47.3159                 24.3097                23.0042        21.1345       46.6245       47.9926               73.1884         0.9251              0.9251
+1       rf    débit       5164               0.9955                  0.8055                 0.1890      1004.5170        0.9406        1.0088               73.1884         0.9251              0.9251
+2      svm  latence        300              25.4716                 23.3734                 2.0936        39.2594       25.4334       26.2613               16.8454         0.9422              0.9422
+3      svm    débit       5164               2.3529                  0.7585                 1.5804       425.0126        2.3295        2.4324               16.8454         0.9422              0.9422
+4      cnn  latence        300               0.6678                     NaN                    NaN      1497.5044        0.6559        0.6936              187.3189         0.7950              0.8661
+5      cnn    débit       5164               0.1705                     NaN                    NaN      5863.6748        0.1638        0.1759              187.3189         0.7950              0.8661
+6  cnn_aug  latence        300               0.7108                     NaN                    NaN      1406.8596        0.6761        0.7872              128.4535         0.8346              0.8384
+7  cnn_aug    débit       5164               0.1719                     NaN                    NaN      5818.1897        0.1714        0.1856              128.4535         0.8346              0.8384

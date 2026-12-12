@@ -24,7 +24,14 @@ Limite à garder en tête : dans (b), les validations internes couvrent à elles
 (fuite légère, limitée à quelques valeurs discrètes d'une petite grille). Les plis de (b),
 eux, sont propres : chaque réglage n'utilise que les 3 sujets d'entraînement du pli.
 
-Usage : python -m src.classic [--features data/processed/features_2s_50.npz]
+Mode rapide (--fast) : saute le réglage et réutilise les hyperparamètres déjà choisis, lus dans
+results/metrics/classic_hyperparameters.json (aucun fichier de réglage n'est réécrit). Les
+ajustements finaux sont les mêmes (random_state=42) : seuls les temps doivent changer.
+--out-dir écrit ailleurs que dans results/ (pour vérifier une reproduction sans écraser les
+résultats de référence).
+
+Usage : python -m src.classic [--features data/processed/features_2s_50.npz] [--fast]
+                              [--out-dir results]
 """
 
 import argparse
@@ -74,7 +81,8 @@ def build(model: str, params: dict | None = None):
     return est.set_params(**(params or {}))
 
 
-def tune_protocol_b(model: str, F, y, subject, session) -> pd.DataFrame:
+def tune_protocol_b(model: str, F, y, subject, session,
+                    metrics_dir: Path = METRICS_DIR) -> pd.DataFrame:
     """Recherche sur grille dans chaque pli de (b), validation interne GroupKFold sur les sujets.
 
     Avec 3 sujets d'entraînement et 3 plis internes, chaque pli interne laisse un sujet de côté :
@@ -94,7 +102,7 @@ def tune_protocol_b(model: str, F, y, subject, session) -> pd.DataFrame:
         print(f"  [réglage {model}] test {fold.name} : {search.best_params_} "
               f"(F1 macro interne {search.best_score_:.3f}, {dt:.0f} s)")
     df = pd.DataFrame(rows)
-    df.to_csv(METRICS_DIR / f"tuning_{model}_b.csv", index=False, float_format="%.6g")
+    df.to_csv(metrics_dir / f"tuning_{model}_b.csv", index=False, float_format="%.6g")
     return df
 
 
@@ -140,10 +148,15 @@ def plot_rf_importances(importances: np.ndarray, names: list[str], out_png: Path
 def main() -> None:
     p = argparse.ArgumentParser(description="Approche classique : dummy, RF et SVM, protocoles a et b")
     p.add_argument("--features", type=Path, default=Path("data/processed/features_2s_50.npz"))
+    p.add_argument("--fast", action="store_true",
+                   help="sans réglage : réutilise results/metrics/classic_hyperparameters.json")
+    p.add_argument("--out-dir", type=Path, default=METRICS_DIR.parent,
+                   help="répertoire de sortie (sous-dossiers metrics/ et figures/)")
     a = p.parse_args()
     set_seed(SEED)
-    METRICS_DIR.mkdir(parents=True, exist_ok=True)
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    metrics_dir, fig_dir = a.out_dir / "metrics", a.out_dir / "figures"
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    fig_dir.mkdir(parents=True, exist_ok=True)
 
     d = np.load(a.features)
     F, y, subject, session = d["F"], d["y"], d["subject"], d["session"]
@@ -151,14 +164,20 @@ def main() -> None:
     print(f"{F.shape[0]} fenêtres, {F.shape[1]} caractéristiques, classes {classes}")
 
     t_start = time.perf_counter()
-    chosen = {"dummy": {}}
-    for model in ("rf", "svm"):
-        print(f"\nRéglage des hyperparamètres : {model}")
-        tuning = tune_protocol_b(model, F, y, subject, session)
-        chosen[model] = {"per_fold_b": {r.fold: json.loads(r.best_params) for r in tuning.itertuples()},
-                         "protocol_a": most_frequent_params(tuning)}
-    (METRICS_DIR / "classic_hyperparameters.json").write_text(
-        json.dumps(chosen, indent=2, ensure_ascii=False), encoding="utf-8")
+    if a.fast:
+        hp_file = METRICS_DIR / "classic_hyperparameters.json"
+        chosen = json.loads(hp_file.read_text(encoding="utf-8"))
+        print(f"Mode rapide : hyperparamètres lus dans {hp_file}, pas de réglage")
+    else:
+        chosen = {"dummy": {}}
+        for model in ("rf", "svm"):
+            print(f"\nRéglage des hyperparamètres : {model}")
+            tuning = tune_protocol_b(model, F, y, subject, session, metrics_dir)
+            chosen[model] = {"per_fold_b": {r.fold: json.loads(r.best_params)
+                                            for r in tuning.itertuples()},
+                             "protocol_a": most_frequent_params(tuning)}
+        (metrics_dir / "classic_hyperparameters.json").write_text(
+            json.dumps(chosen, indent=2, ensure_ascii=False), encoding="utf-8")
 
     summaries = []
     importances = []
@@ -178,17 +197,18 @@ def main() -> None:
                 make = lambda fold, m=model: build(m, chosen[m]["protocol_a"])
             hook = keep_importances if (model, protocol) == ("rf", "b") else None
             summaries.append(run_protocol(protocol, model, make, F, y, subject, session, classes,
-                                          on_fold_end=hook))
+                                          on_fold_end=hook, metrics_dir=metrics_dir,
+                                          fig_dir=fig_dir))
 
     imp = plot_rf_importances(np.array(importances), names,
-                              FIG_DIR / "rf_top20_importances.png",
-                              METRICS_DIR / "rf_importances_b.csv")
+                              fig_dir / "rf_top20_importances.png",
+                              metrics_dir / "rf_importances_b.csv")
     by_sensor = imp.groupby("sensor")["importance_mean"].sum().sort_values(ascending=False)
-    by_sensor.to_csv(METRICS_DIR / "rf_importances_by_sensor_b.csv", float_format="%.6g")
+    by_sensor.to_csv(metrics_dir / "rf_importances_by_sensor_b.csv", float_format="%.6g")
 
     # Tableau de synthèse modèle × protocole
     table = pd.DataFrame([summary_row(s) for s in summaries])
-    table.to_csv(METRICS_DIR / "classic_summary.csv", index=False, float_format="%.6g")
+    table.to_csv(metrics_dir / "classic_summary.csv", index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
     print("\n" + table[["model", "protocol", "accuracy_mean", "accuracy_std", "f1_macro_mean",
                         "f1_macro_std", "f1_Lie_mean", "pooled_f1_Lie", "train_time_s_mean",

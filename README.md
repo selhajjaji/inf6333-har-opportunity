@@ -66,6 +66,48 @@ axe de chaque capteur (p = 0,2, entraînement seulement) pour le rendre robuste 
 capteurs ; elle complète `results_summary.csv` sans toucher aux autres lignes. Les résultats
 sont écrits dans `results/metrics/` et `results/figures/`.
 
+## Reproduction rapide
+
+Versions exactes de l'environnement de référence (Python 3.12.5) : `requirements-lock.txt`
+(produit par `pip freeze`). La roue `torch==2.15.0+cpu` vient de l'index PyTorch CPU :
+
+```powershell
+pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu
+```
+
+Le mode `--fast` de `src.classic` saute le réglage des hyperparamètres et réutilise ceux de
+`results/metrics/classic_hyperparameters.json` (versionné). Il reproduit à l'identique
+`classic_summary.csv`, les fichiers par pli, les matrices de confusion et les importances de
+la RF ; seuls les temps diffèrent (vérifié). Ordre des commandes et durées mesurées (portable
+Windows à 8 cœurs, CPU) :
+
+| # | Commande | Durée mesurée |
+|---|---|---|
+| 1 | `python -m src.download` | selon la connexion (non mesurée) |
+| 2 | `python -m src.data` | ~35 s |
+| 3 | `python -m src.explore` | ~35 s |
+| 4 | `python -m src.features` | ~30 s |
+| 5 | `python -m src.classic --fast` | 5,6 min |
+| 6 | `python -m src.deep` | ~17 min |
+| 7 | `python -m src.orientation` | ~18 s |
+| 8 | `python -m src.deep --augment` | ~19 min |
+| 9 | `python -m src.timing` | 10,8 min (réentraîne 4 modèles sur 1 fil, puis mesure) |
+| 10 | `python -m src.report` | ~8 s |
+
+Total sans le téléchargement : environ 55 min (contre environ 113 min avec le réglage
+complet de l'étape 5). `python -m src.timing --plot-only` redessine `timing.png` à partir de
+`timing.csv` sans refaire les mesures.
+
+Limite connue : les résultats du CNN sont déterministes pour un nombre de fils PyTorch donné
+(4 ici, valeur par défaut sur cette machine), mais pas d'une configuration à l'autre. Avec
+1 fil, le pli S1 du protocole (b) donne un F1 macro de 0,795 au lieu de 0,866 (voir
+`results/metrics/timing.csv`). Les sommes en virgule flottante ne sont pas faites dans le
+même ordre, et l'entraînement amplifie ces écarts. La RF et le SVM ne sont pas concernés.
+
+Les figures du rapport (`results/figures/report/`, PNG 300 dpi et PDF, largeur d'une colonne
+IEEE, police de 8 pt) et le tableau `results/metrics/table_report.md` sont produits par
+l'étape 10 à partir des résultats déjà sauvegardés.
+
 ## Structure
 
 ```
@@ -73,7 +115,7 @@ data/raw/           données brutes Opportunity (non versionnées)
 data/processed/     données prétraitées (non versionnées)
 src/                code source (utils.py : set_seed, etc.)
 notebooks/          exploration et analyses
-results/figures/    figures générées
+results/figures/    figures générées (report/ : figures au format du rapport)
 results/metrics/    métriques (CSV / JSON)
 report/             rapport final
 ```
