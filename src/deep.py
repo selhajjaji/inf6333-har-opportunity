@@ -23,9 +23,13 @@ n'influence le modèle, dans (a) comme dans (b). Le seul choix guidé par les do
 l'époque d'arrêt, prise sur la séance de validation interne du pli. Contrepartie : le CNN
 n'est pas réglé, ce qui peut le désavantager face à la RF et au SVM.
 
+Augmentation par inversion d'axes (étape 6, option --augment, modèle « cnn_aug ») : voir
+flip_groups et CNNClassifier.fit. Sans l'option, l'entraînement est identique à l'étape 5.
+
 Usage :
   python -m src.deep --time-one-fold   # chronomètre un pli de (b) et estime la durée totale
-  python -m src.deep                   # protocoles (a) et (b), courbes, tableau de synthèse
+  python -m src.deep                   # modèle « cnn » : protocoles (a) et (b), courbes, synthèse
+  python -m src.deep --augment         # modèle « cnn_aug » : idem, avec inversions d'axes
 """
 
 import argparse
@@ -47,6 +51,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from src.evaluate import (FIG_DIR, METRICS_DIR, fold_metrics, protocol_splits, run_protocol,
                           summary_row)
+from src.features import _sensor_groups
 from src.utils import set_seed
 
 SEED = 42
@@ -54,6 +59,9 @@ SEED = 42
 # Hyperparamètres fixés a priori (voir l'en-tête : pas de grille)
 HPARAMS = {"lr": 1e-3, "weight_decay": 1e-4, "batch_size": 128, "max_epochs": 50,
            "patience": 8, "dropout": 0.5}
+
+# Probabilité d'inverser chaque axe de chaque capteur, par fenêtre (augmentation, étape 6)
+FLIP_P = 0.2
 
 # Plis dont on trace les courbes d'apprentissage (un par protocole)
 CURVE_FOLDS = {"a": "S1-ADL1", "b": "S3"}
@@ -120,17 +128,35 @@ def pick_validation_group(groups: np.ndarray, seed: int = SEED) -> str:
     return str(np.random.default_rng(seed).choice(candidates))
 
 
+def flip_groups(channel_names: list[str]) -> np.ndarray:
+    """Indice d'axe-capteur de chaque canal : (capteur i, axe k) -> 3 i + k.
+
+    L'accélération et la vitesse angulaire d'un même axe d'un même capteur reçoivent le même
+    indice : elles sont inversées ensemble. 7 capteurs × 3 axes = 21 groupes pour 42 canaux.
+    """
+    groups = np.empty(len(channel_names), dtype=np.int64)
+    for i, g in enumerate(_sensor_groups(channel_names).values()):
+        for k in range(3):
+            groups[g["acc"][k]] = groups[g["gyro"][k]] = 3 * i + k
+    return groups
+
+
 class CNNClassifier:
     """Enveloppe fit / predict d'un CNN1D, compatible avec run_protocol.
 
     groups : un identifiant de séance par fenêtre d'entraînement (même ordre que X dans fit),
     utilisé pour isoler la séance de validation interne.
+    flip_groups : si fourni (sortie de flip_groups()), active l'augmentation par inversion
+    d'axes, pendant l'entraînement seulement, avec la probabilité flip_p.
     """
 
-    def __init__(self, groups: np.ndarray, n_classes: int = 4, seed: int = SEED, **hp):
+    def __init__(self, groups: np.ndarray, n_classes: int = 4, seed: int = SEED,
+                 flip_groups: np.ndarray | None = None, flip_p: float = FLIP_P, **hp):
         self.groups = np.asarray(groups)
         self.n_classes = n_classes
         self.seed = seed
+        self.flip_groups = flip_groups
+        self.flip_p = flip_p
         self.hp = HPARAMS | hp
 
     # --- prétraitement ---
@@ -169,7 +195,33 @@ class CNNClassifier:
         weights = len(y_tr) / (self.n_classes * counts)
         criterion = nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32))
 
-        Xt_tr, yt_tr = self._to_tensor(X_tr), torch.from_numpy(y_tr.astype(np.int64))
+        augment = self.flip_groups is not None
+        if augment:
+            # Augmentation par inversion d'axes, PENDANT L'ENTRAÎNEMENT SEULEMENT (jamais sur la
+            # validation ni sur le test). Pour chaque fenêtre de chaque lot, chaque axe de chaque
+            # capteur change de signe avec la probabilité flip_p ; l'accélération et la vitesse
+            # angulaire de cet axe sont inversées ensemble. Même règle pour tous les capteurs et
+            # tous les sujets : on ne cible ni S4 ni les chaussures.
+            # But : rendre le réseau robuste aux conventions d'axes et au montage des capteurs
+            # (un capteur monté autrement change le signe de certains axes, comme Body_Az des
+            # chaussures de S4).
+            # Limite : inverser un seul axe est une réflexion, pas une rotation physique (une
+            # rotation de 180° inverse toujours deux axes à la fois, et une vraie réflexion
+            # du repère inverserait aussi les deux autres axes de la vitesse angulaire, qui
+            # est un pseudo-vecteur). Une partie des fenêtres augmentées ne correspond donc à
+            # aucun montage réel.
+            # L'inversion porte sur le signal brut, AVANT le z-score (statistiques de
+            # l'apprentissage non augmenté), parce que la moyenne contient la gravité.
+            Xt_tr = torch.from_numpy(np.ascontiguousarray(X_tr.transpose(0, 2, 1),
+                                                          dtype=np.float32))
+            mean_t = torch.from_numpy(self.mean_.transpose(0, 2, 1).astype(np.float32))
+            std_t = torch.from_numpy(self.std_.transpose(0, 2, 1).astype(np.float32))
+            chan_group = torch.from_numpy(np.asarray(self.flip_groups))
+            n_groups = int(chan_group.max()) + 1
+            flip_gen = torch.Generator().manual_seed(self.seed)  # générateur dédié, graine 42
+        else:
+            Xt_tr = self._to_tensor(X_tr)
+        yt_tr = torch.from_numpy(y_tr.astype(np.int64))
         Xt_va, yt_va = self._to_tensor(X_va), torch.from_numpy(y_va.astype(np.int64))
         loader = DataLoader(TensorDataset(Xt_tr, yt_tr), batch_size=hp["batch_size"],
                             shuffle=True, generator=torch.Generator().manual_seed(self.seed))
@@ -184,6 +236,10 @@ class CNNClassifier:
             self.model_.train()
             total = 0.0
             for xb, yb in loader:
+                if augment:
+                    flip = torch.rand(len(xb), n_groups, generator=flip_gen) < self.flip_p
+                    sign = 1.0 - 2.0 * flip[:, chan_group].float()  # (lot, canaux)
+                    xb = (xb * sign.unsqueeze(-1) - mean_t) / std_t
                 opt.zero_grad()
                 loss = criterion(self.model_(xb), yb)
                 loss.backward()
@@ -223,10 +279,13 @@ class CNNClassifier:
         return state
 
 
-def make_factory(subject: np.ndarray, session: np.ndarray, n_classes: int):
-    """Fabrique pour run_protocol : groupes = séances (sujet-séance) des fenêtres d'entraînement."""
+def make_factory(subject: np.ndarray, session: np.ndarray, n_classes: int,
+                 flip: np.ndarray | None = None):
+    """Fabrique pour run_protocol : groupes = séances (sujet-séance) des fenêtres d'entraînement.
+    flip : groupes d'axes (flip_groups) pour activer l'augmentation, sinon None."""
     group = np.char.add(np.char.add(subject.astype(str), "-"), session.astype(str))
-    return lambda fold: CNNClassifier(group[fold.train_idx], n_classes=n_classes)
+    return lambda fold: CNNClassifier(group[fold.train_idx], n_classes=n_classes,
+                                      flip_groups=flip)
 
 
 def plot_learning_curves(hist: pd.DataFrame, best_epoch: int, title: str, out: Path) -> None:
@@ -259,7 +318,11 @@ def load(path: Path):
             [str(c) for c in d["class_names"]])
 
 
-def time_one_fold(X, y, subject, session, classes) -> None:
+def load_channel_names(path: Path) -> list[str]:
+    return [str(c) for c in np.load(path)["channel_names"]]
+
+
+def time_one_fold(X, y, subject, session, classes, flip=None) -> None:
     """Chronomètre le pli S1 de (b) et extrapole la durée des deux protocoles.
 
     Estimation : temps par (fenêtre d'entraînement × époque) mesuré sur ce pli, multiplié par
@@ -267,7 +330,7 @@ def time_one_fold(X, y, subject, session, classes) -> None:
     """
     folds = {p: list(protocol_splits(p, subject, session)) for p in ("a", "b")}
     fold = folds["b"][0]
-    clf = make_factory(subject, session, len(classes))(fold)
+    clf = make_factory(subject, session, len(classes), flip)(fold)
     t0 = time.perf_counter()
     clf.fit(X[fold.train_idx], y[fold.train_idx])
     dt = time.perf_counter() - t0
@@ -288,6 +351,9 @@ def main() -> None:
     p.add_argument("--windows", type=Path, default=Path("data/processed/windows_2s_50.npz"))
     p.add_argument("--time-one-fold", action="store_true",
                    help="chronomètre un pli de (b) et estime la durée totale, sans rien écrire")
+    p.add_argument("--augment", action="store_true",
+                   help=f"inversions d'axes aléatoires à l'entraînement (p = {FLIP_P}), "
+                        "modèle « cnn_aug »")
     a = p.parse_args()
     set_seed(SEED)
     make_deterministic()
@@ -298,8 +364,13 @@ def main() -> None:
           f"classes {classes}")
     print(f"CNN1D : {n_parameters(m)} paramètres entraînables, state_dict {state_dict_bytes(m)} "
           f"octets ; PyTorch {torch.__version__}, {torch.get_num_threads()} fils")
+    name = "cnn_aug" if a.augment else "cnn"
+    flip = flip_groups(load_channel_names(a.windows)) if a.augment else None
+    if a.augment:
+        print(f"Modèle « {name} » : chaque axe-capteur ({flip.max() + 1} groupes) inversé "
+              f"avec p = {FLIP_P} à l'entraînement")
     if a.time_one_fold:
-        time_one_fold(X, y, subject, session, classes)
+        time_one_fold(X, y, subject, session, classes, flip)
         return
 
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
@@ -315,31 +386,39 @@ def main() -> None:
             if fold.name == CURVE_FOLDS[protocol]:
                 plot_learning_curves(
                     h, model.best_epoch_,
-                    f"1D-CNN, protocole ({protocol}), pli de test {fold.name} "
+                    f"1D-CNN{' avec inversions d’axes' if a.augment else ''}, protocole "
+                    f"({protocol}), pli de test {fold.name} "
                     f"(validation interne : {model.val_group_})",
-                    FIG_DIR / f"learning_curves_cnn_{protocol}.png")
+                    FIG_DIR / f"learning_curves_{name}_{protocol}.png")
             return {"val_group": model.val_group_, "best_epoch": model.best_epoch_,
                     "n_epochs": model.n_epochs_, "best_val_f1_macro": model.best_val_f1_,
                     "n_params": n_parameters(model.model_),
                     "state_dict_bytes": state_dict_bytes(model.model_)}
 
-        print(f"\nÉvaluation : cnn, protocole ({protocol})")
-        summaries.append(run_protocol(protocol, "cnn", make_factory(subject, session,
-                                                                     len(classes)),
+        print(f"\nÉvaluation : {name}, protocole ({protocol})")
+        summaries.append(run_protocol(protocol, name,
+                                      make_factory(subject, session, len(classes), flip),
                                       X, y, subject, session, classes, on_fold_end=on_fold_end))
         pd.concat(histories)[["fold", "epoch", "train_loss", "val_loss", "val_f1_macro"]].to_csv(
-            METRICS_DIR / f"cnn_{protocol}_history.csv", index=False, float_format="%.6g")
+            METRICS_DIR / f"{name}_{protocol}_history.csv", index=False, float_format="%.6g")
     total_min = (time.perf_counter() - t_start) / 60
 
-    (METRICS_DIR / "cnn_hyperparameters.json").write_text(
+    (METRICS_DIR / f"{name}_hyperparameters.json").write_text(
         json.dumps({**HPARAMS, "seed": SEED, "n_params": n_parameters(m),
+                    **({"augment": "inversion d'axes", "flip_p": FLIP_P} if a.augment else {}),
                     "torch": torch.__version__, "threads": torch.get_num_threads(),
                     "total_minutes": round(total_min, 1)}, indent=2), encoding="utf-8")
 
-    # Tableau de synthèse : modèles classiques (étape 3) + CNN
-    classic = pd.read_csv(METRICS_DIR / "classic_summary.csv")
-    table = pd.concat([classic[classic["model"] != "cnn"],
+    # Tableau de synthèse : on part de results_summary.csv (ou, au premier lancement, de
+    # classic_summary.csv) et on remplace seulement les lignes du modèle courant.
+    base = METRICS_DIR / "results_summary.csv"
+    prev = pd.read_csv(base if base.exists() else METRICS_DIR / "classic_summary.csv")
+    table = pd.concat([prev[prev["model"] != name],
                        pd.DataFrame([summary_row(s) for s in summaries])], ignore_index=True)
+    order = ["dummy", "rf", "svm", "cnn", "cnn_aug"]
+    table["_rank"] = table["model"].map({m: i for i, m in enumerate(order)}).fillna(len(order))
+    table = (table.sort_values(["_rank", "protocol"], kind="stable")
+             .drop(columns="_rank").reset_index(drop=True))
     table.to_csv(METRICS_DIR / "results_summary.csv", index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
     print("\n" + table[["model", "protocol", "accuracy_mean", "accuracy_std", "f1_macro_mean",

@@ -54,12 +54,17 @@ mesurées sur un portable Windows à 8 cœurs, sur CPU :
 | 4 | `python -m src.features` | `data/processed/features_2s_50.npz` (763 caractéristiques) | ~30 s |
 | 5 | `python -m src.classic` | métriques, matrices de confusion, importances RF | ~64 min |
 | 6 | `python -m src.deep` | 1D-CNN : métriques, matrices de confusion, courbes d'apprentissage, `results_summary.csv` | ~17 min |
+| 7 | `python -m src.orientation` | diagnostic de l'orientation des capteurs par sujet (`orientation_by_subject.csv` / `.png`) | ~18 s |
+| 8 | `python -m src.deep --augment` | 1D-CNN avec inversions d'axes aléatoires (`cnn_aug_*`), ajouté à `results_summary.csv` | ~19 min |
 
 L'étape 5 passe la plus grande partie de son temps à régler les hyperparamètres (environ
 15 min pour la random forest et 42 min pour le SVM). L'étape 6 entraîne le 1D-CNN (PyTorch,
 CPU, hyperparamètres fixés sans grille) sur les 28 plis ; elle lit `classic_summary.csv`,
 donc elle vient après l'étape 5. `python -m src.deep --time-one-fold` chronomètre un seul pli
-(environ 75 s). Les résultats sont écrits dans `results/metrics/` et `results/figures/`.
+(environ 75 s). L'étape 8 réentraîne le même CNN en inversant au hasard le signe de chaque
+axe de chaque capteur (p = 0,2, entraînement seulement) pour le rendre robuste au montage des
+capteurs ; elle complète `results_summary.csv` sans toucher aux autres lignes. Les résultats
+sont écrits dans `results/metrics/` et `results/figures/`.
 
 ## Structure
 

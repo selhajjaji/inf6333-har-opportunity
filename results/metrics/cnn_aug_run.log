@@ -1,0 +1,49 @@
+19207 fenêtres (60, 42) -> entrée (n, 42, 60), classes ['Stand', 'Walk', 'Sit', 'Lie']
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+Modèle « cnn_aug » : chaque axe-capteur (21 groupes) inversé avec p = 0.2 à l'entraînement
+
+Évaluation : cnn_aug, protocole (a)
+  [cnn_aug | a] S1-ADL1   acc 0.889  F1m 0.904  entr.   10.5 s
+  [cnn_aug | a] S1-ADL2   acc 0.870  F1m 0.887  entr.   25.8 s
+  [cnn_aug | a] S1-ADL3   acc 0.941  F1m 0.948  entr.   17.3 s
+  [cnn_aug | a] S1-ADL4   acc 0.959  F1m 0.964  entr.   37.2 s
+  [cnn_aug | a] S1-ADL5   acc 0.970  F1m 0.975  entr.   32.6 s
+  [cnn_aug | a] S1-Drill  acc 0.770  F1m 0.748  entr.   35.5 s
+  [cnn_aug | a] S2-ADL1   acc 0.928  F1m 0.928  entr.   45.2 s
+  [cnn_aug | a] S2-ADL2   acc 0.962  F1m 0.965  entr.   46.0 s
+  [cnn_aug | a] S2-ADL3   acc 0.953  F1m 0.960  entr.   22.1 s
+  [cnn_aug | a] S2-ADL4   acc 0.975  F1m 0.976  entr.   25.7 s
+  [cnn_aug | a] S2-ADL5   acc 0.971  F1m 0.976  entr.   21.2 s
+  [cnn_aug | a] S2-Drill  acc 0.968  F1m 0.947  entr.   35.7 s
+  [cnn_aug | a] S3-ADL1   acc 0.951  F1m 0.960  entr.   35.1 s
+  [cnn_aug | a] S3-ADL2   acc 0.916  F1m 0.925  entr.   18.9 s
+  [cnn_aug | a] S3-ADL3   acc 0.976  F1m 0.981  entr.   52.3 s
+  [cnn_aug | a] S3-ADL4   acc 0.963  F1m 0.968  entr.   36.9 s
+  [cnn_aug | a] S3-ADL5   acc 0.963  F1m 0.967  entr.   24.6 s
+  [cnn_aug | a] S3-Drill  acc 0.927  F1m 0.893  entr.   27.0 s
+  [cnn_aug | a] S4-ADL1   acc 0.934  F1m 0.938  entr.   33.6 s
+  [cnn_aug | a] S4-ADL2   acc 0.938  F1m 0.946  entr.   26.8 s
+  [cnn_aug | a] S4-ADL3   acc 0.977  F1m 0.977  entr.   18.4 s
+  [cnn_aug | a] S4-ADL4   acc 0.923  F1m 0.941  entr.   33.9 s
+  [cnn_aug | a] S4-ADL5   acc 0.976  F1m 0.984  entr.   34.0 s
+  [cnn_aug | a] S4-Drill  acc 0.927  F1m 0.913  entr.   17.4 s
+
+Évaluation : cnn_aug, protocole (b)
+  [cnn_aug | b] S1        acc 0.809  F1m 0.838  entr.   90.1 s
+  [cnn_aug | b] S2        acc 0.922  F1m 0.938  entr.   60.6 s
+  [cnn_aug | b] S3        acc 0.938  F1m 0.944  entr.  133.7 s
+  [cnn_aug | b] S4        acc 0.942  F1m 0.951  entr.  135.3 s
+
+     model protocol  accuracy_mean  accuracy_std  f1_macro_mean  f1_macro_std  f1_Lie_mean  pooled_f1_macro  pooled_f1_Lie  train_time_s_mean  model_size_bytes_mean
+0    dummy        a         0.4702        0.1013         0.1688        0.0418       0.0000           0.1656         0.0000             0.0089                  486.0
+1    dummy        b         0.4960        0.0592         0.1654        0.0132       0.0000           0.1656         0.0000             0.0278                  486.0
+2       rf        a         0.9433        0.0468         0.9302        0.0835       0.9906           0.9450         0.9917             4.0356              6633380.0
+3       rf        b         0.9158        0.0236         0.8856        0.1080       0.8038           0.8870         0.8085            22.4554             17742000.0
+4      svm        a         0.9524        0.0396         0.9481        0.0554       0.9926           0.9548         0.9936             1.2036              4917450.0
+5      svm        b         0.9103        0.0266         0.8673        0.1373       0.7506           0.8779         0.7765            16.1912             16459900.0
+6      cnn        a         0.9376        0.0517         0.9247        0.0799       0.9635           0.9333         0.9580            23.1407               433541.0
+7      cnn        b         0.7097        0.2743         0.6797        0.2860       0.6221           0.6544         0.2955           118.2700               433541.0
+8  cnn_aug        a         0.9387        0.0456         0.9405        0.0496       0.9909           0.9435         0.9917            29.7364               433974.0
+9  cnn_aug        b         0.9028        0.0633         0.9179        0.0533       0.9888           0.9168         0.9892           104.9190               433974.0
+
+Durée totale : 19.0 min
