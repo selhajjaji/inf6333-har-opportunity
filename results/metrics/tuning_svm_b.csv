@@ -1,0 +1,5 @@
+fold,best_params,inner_f1_macro,tuning_time_s
+S1,"{""svc__C"": 1, ""svc__gamma"": 0.001}",0.822847,605.581
+S2,"{""svc__C"": 1, ""svc__gamma"": 0.001}",0.850643,654.418
+S3,"{""svc__C"": 10, ""svc__gamma"": 0.0001}",0.93963,551.418
+S4,"{""svc__C"": 10, ""svc__gamma"": 0.0001}",0.85199,722.94

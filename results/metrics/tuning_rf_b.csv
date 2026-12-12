@@ -1,0 +1,5 @@
+fold,best_params,inner_f1_macro,tuning_time_s
+S1,"{""max_depth"": 20, ""min_samples_leaf"": 5, ""n_estimators"": 300}",0.874562,244.847
+S2,"{""max_depth"": 20, ""min_samples_leaf"": 5, ""n_estimators"": 100}",0.855023,239.215
+S3,"{""max_depth"": 20, ""min_samples_leaf"": 5, ""n_estimators"": 300}",0.90806,218.027
+S4,"{""max_depth"": 20, ""min_samples_leaf"": 1, ""n_estimators"": 300}",0.836707,285.29

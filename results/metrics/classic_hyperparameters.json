@@ -1,0 +1,56 @@
+{
+  "dummy": {},
+  "rf": {
+    "per_fold_b": {
+      "S1": {
+        "max_depth": 20,
+        "min_samples_leaf": 5,
+        "n_estimators": 300
+      },
+      "S2": {
+        "max_depth": 20,
+        "min_samples_leaf": 5,
+        "n_estimators": 100
+      },
+      "S3": {
+        "max_depth": 20,
+        "min_samples_leaf": 5,
+        "n_estimators": 300
+      },
+      "S4": {
+        "max_depth": 20,
+        "min_samples_leaf": 1,
+        "n_estimators": 300
+      }
+    },
+    "protocol_a": {
+      "max_depth": 20,
+      "min_samples_leaf": 5,
+      "n_estimators": 300
+    }
+  },
+  "svm": {
+    "per_fold_b": {
+      "S1": {
+        "svc__C": 1,
+        "svc__gamma": 0.001
+      },
+      "S2": {
+        "svc__C": 1,
+        "svc__gamma": 0.001
+      },
+      "S3": {
+        "svc__C": 10,
+        "svc__gamma": 0.0001
+      },
+      "S4": {
+        "svc__C": 10,
+        "svc__gamma": 0.0001
+      }
+    },
+    "protocol_a": {
+      "svc__C": 10,
+      "svc__gamma": 0.0001
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "model": "dummy",
+  "protocol": "a",
+  "protocol_desc": "par sujet (une séance laissée de côté)",
+  "n_folds": 24,
+  "per_fold": {
+    "accuracy": {
+      "mean": 0.4701657474143324,
+      "std": 0.10131714098280663,
+      "n_folds": 24
+    },
+    "f1_macro": {
+      "mean": 0.16883314852270168,
+      "std": 0.041805881436421964,
+      "n_folds": 24
+    },
+    "f1_weighted": {
+      "mean": 0.3065436753684604,
+      "std": 0.1147185428360621,
+      "n_folds": 24
+    },
+    "f1_Stand": {
+      "mean": 0.6337878194602046,
+      "std": 0.08843928382702294,
+      "n_folds": 24
+    },
+    "f1_Walk": {
+      "mean": 0.0,
+      "std": 0.0,
+      "n_folds": 24
+    },
+    "f1_Sit": {
+      "mean": 0.0,
+      "std": 0.0,
+      "n_folds": 24
+    },
+    "f1_Lie": {
+      "mean": 0.0,
+      "std": 0.0,
+      "n_folds": 20
+    },
+    "train_time_s": {
+      "mean": 0.008949066652955176,
+      "std": 0.0033209383381447096,
+      "n_folds": 24
+    },
+    "infer_ms_per_window": {
+      "mean": 0.002511943645835377,
+      "std": 0.000316873916873324,
+      "n_folds": 24
+    },
+    "model_size_bytes": {
+      "mean": 486.0,
+      "std": 0.0,
+      "n_folds": 24
+    }
+  },
+  "pooled": {
+    "accuracy": 0.4950278544280731,
+    "f1_macro": 0.16555807069475884,
+    "f1_per_class": {
+      "Stand": 0.6622322827790353,
+      "Walk": 0.0,
+      "Sit": 0.0,
+      "Lie": 0.0
+    }
+  },
+  "confusion_matrix_counts": [
+    [
+      9508,
+      0,
+      0,
+      0
+    ],
+    [
+      4566,
+      0,
+      0,
+      0
+    ],
+    [
+      4354,
+      0,
+      0,
+      0
+    ],
+    [
+      779,
+      0,
+      0,
+      0
+    ]
+  ],
+  "class_names": [
+    "Stand",
+    "Walk",
+    "Sit",
+    "Lie"
+  ]
+}
