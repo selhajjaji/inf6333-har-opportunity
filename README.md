@@ -41,6 +41,23 @@ python -m src.explore    # figures (results/figures/) et data_summary.csv (resul
 Options du prétraitement : `python -m src.data --help` (longueur de fenêtre, chevauchement,
 fréquence de coupure, ondelettes, etc.).
 
+## Reproduire les résultats
+
+Lancer les commandes dans cet ordre, depuis la racine du projet (graine 42 partout). Durées
+mesurées sur un portable Windows à 8 cœurs, sur CPU :
+
+| # | Commande | Produit | Durée |
+|---|---|---|---|
+| 1 | `python -m src.download` | `data/raw/` (zip de 307 Mo) | selon la connexion (non mesurée) |
+| 2 | `python -m src.data` | `data/processed/windows_2s_50.npz` | ~35 s |
+| 3 | `python -m src.explore` | figures et `data_summary.csv` | ~35 s |
+| 4 | `python -m src.features` | `data/processed/features_2s_50.npz` (763 caractéristiques) | ~30 s |
+| 5 | `python -m src.classic` | métriques, matrices de confusion, importances RF | ~64 min |
+
+L'étape 5 passe la plus grande partie de son temps à régler les hyperparamètres (environ
+15 min pour la random forest et 42 min pour le SVM). Les résultats sont écrits dans
+`results/metrics/` et `results/figures/`.
+
 ## Structure
 
 ```
