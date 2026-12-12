@@ -184,6 +184,20 @@ def summarize(df: pd.DataFrame, cm_total: np.ndarray, class_names: list[str],
     }
 
 
+def summary_row(s: dict) -> dict:
+    """Une ligne du tableau de synthèse modèle × protocole, à partir d'un résumé de summarize()."""
+    pf = s["per_fold"]
+    return {
+        "model": s["model"], "protocol": s["protocol"], "n_folds": s["n_folds"],
+        **{f"{k}_{st}": pf[k][st] for k in ("accuracy", "f1_macro", "f1_weighted", "f1_Lie",
+                                            "train_time_s", "infer_ms_per_window",
+                                            "model_size_bytes") for st in ("mean", "std")},
+        "f1_Lie_n_folds": pf["f1_Lie"]["n_folds"],
+        "pooled_accuracy": s["pooled"]["accuracy"], "pooled_f1_macro": s["pooled"]["f1_macro"],
+        **{f"pooled_f1_{c}": v for c, v in s["pooled"]["f1_per_class"].items()},
+    }
+
+
 def plot_confusion(cm: np.ndarray, class_names: list[str], title: str, out: Path) -> None:
     """Matrice de confusion normalisée par ligne (rappel), avec les effectifs entre parenthèses."""
     norm = cm / cm.sum(axis=1, keepdims=True).clip(min=1)

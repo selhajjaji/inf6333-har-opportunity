@@ -53,10 +53,13 @@ mesurées sur un portable Windows à 8 cœurs, sur CPU :
 | 3 | `python -m src.explore` | figures et `data_summary.csv` | ~35 s |
 | 4 | `python -m src.features` | `data/processed/features_2s_50.npz` (763 caractéristiques) | ~30 s |
 | 5 | `python -m src.classic` | métriques, matrices de confusion, importances RF | ~64 min |
+| 6 | `python -m src.deep` | 1D-CNN : métriques, matrices de confusion, courbes d'apprentissage, `results_summary.csv` | ~17 min |
 
 L'étape 5 passe la plus grande partie de son temps à régler les hyperparamètres (environ
-15 min pour la random forest et 42 min pour le SVM). Les résultats sont écrits dans
-`results/metrics/` et `results/figures/`.
+15 min pour la random forest et 42 min pour le SVM). L'étape 6 entraîne le 1D-CNN (PyTorch,
+CPU, hyperparamètres fixés sans grille) sur les 28 plis ; elle lit `classic_summary.csv`,
+donc elle vient après l'étape 5. `python -m src.deep --time-one-fold` chronomètre un seul pli
+(environ 75 s). Les résultats sont écrits dans `results/metrics/` et `results/figures/`.
 
 ## Structure
 

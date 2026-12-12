@@ -1,0 +1,46 @@
+19207 fenêtres (60, 42) -> entrée (n, 42, 60), classes ['Stand', 'Walk', 'Sit', 'Lie']
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+
+Évaluation : cnn, protocole (a)
+  [cnn | a] S1-ADL1   acc 0.926  F1m 0.926  entr.   11.7 s
+  [cnn | a] S1-ADL2   acc 0.884  F1m 0.903  entr.   31.6 s
+  [cnn | a] S1-ADL3   acc 0.959  F1m 0.963  entr.   20.6 s
+  [cnn | a] S1-ADL4   acc 0.974  F1m 0.977  entr.   18.1 s
+  [cnn | a] S1-ADL5   acc 0.978  F1m 0.981  entr.   15.0 s
+  [cnn | a] S1-Drill  acc 0.764  F1m 0.740  entr.   31.6 s
+  [cnn | a] S2-ADL1   acc 0.852  F1m 0.790  entr.   13.8 s
+  [cnn | a] S2-ADL2   acc 0.966  F1m 0.955  entr.   27.7 s
+  [cnn | a] S2-ADL3   acc 0.964  F1m 0.968  entr.   20.3 s
+  [cnn | a] S2-ADL4   acc 0.977  F1m 0.976  entr.   21.5 s
+  [cnn | a] S2-ADL5   acc 0.965  F1m 0.967  entr.   19.4 s
+  [cnn | a] S2-Drill  acc 0.888  F1m 0.709  entr.   13.0 s
+  [cnn | a] S3-ADL1   acc 0.958  F1m 0.966  entr.   19.6 s
+  [cnn | a] S3-ADL2   acc 0.972  F1m 0.976  entr.   35.6 s
+  [cnn | a] S3-ADL3   acc 0.985  F1m 0.987  entr.   44.1 s
+  [cnn | a] S3-ADL4   acc 0.959  F1m 0.967  entr.   40.4 s
+  [cnn | a] S3-ADL5   acc 0.988  F1m 0.989  entr.   39.6 s
+  [cnn | a] S3-Drill  acc 0.935  F1m 0.910  entr.   14.4 s
+  [cnn | a] S4-ADL1   acc 0.930  F1m 0.929  entr.   19.3 s
+  [cnn | a] S4-ADL2   acc 0.921  F1m 0.920  entr.   13.6 s
+  [cnn | a] S4-ADL3   acc 0.968  F1m 0.965  entr.   17.2 s
+  [cnn | a] S4-ADL4   acc 0.911  F1m 0.934  entr.   22.6 s
+  [cnn | a] S4-ADL5   acc 0.974  F1m 0.982  entr.   29.9 s
+  [cnn | a] S4-Drill  acc 0.906  F1m 0.811  entr.   14.9 s
+
+Évaluation : cnn, protocole (b)
+  [cnn | b] S1        acc 0.836  F1m 0.866  entr.   85.2 s
+  [cnn | b] S2        acc 0.933  F1m 0.948  entr.  113.7 s
+  [cnn | b] S3        acc 0.757  F1m 0.584  entr.  143.6 s
+  [cnn | b] S4        acc 0.313  F1m 0.320  entr.  130.6 s
+
+   model protocol  accuracy_mean  accuracy_std  f1_macro_mean  f1_macro_std  f1_Lie_mean  pooled_f1_macro  pooled_f1_Lie  train_time_s_mean  model_size_bytes_mean
+0  dummy        a         0.4702        0.1013         0.1688        0.0418       0.0000           0.1656         0.0000             0.0089                  486.0
+1  dummy        b         0.4960        0.0592         0.1654        0.0132       0.0000           0.1656         0.0000             0.0278                  486.0
+2     rf        a         0.9433        0.0468         0.9302        0.0835       0.9906           0.9450         0.9917             4.0356              6633380.0
+3     rf        b         0.9158        0.0236         0.8856        0.1080       0.8038           0.8870         0.8085            22.4554             17742000.0
+4    svm        a         0.9524        0.0396         0.9481        0.0554       0.9926           0.9548         0.9936             1.2036              4917450.0
+5    svm        b         0.9103        0.0266         0.8673        0.1373       0.7506           0.8779         0.7765            16.1912             16459900.0
+6    cnn        a         0.9376        0.0517         0.9247        0.0799       0.9635           0.9333         0.9580            23.1407               433541.0
+7    cnn        b         0.7097        0.2743         0.6797        0.2860       0.6221           0.6544         0.2955           118.2704               433541.0
+
+Durée totale : 17.3 min

@@ -46,7 +46,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-from src.evaluate import FIG_DIR, METRICS_DIR, protocol_splits, run_protocol
+from src.evaluate import FIG_DIR, METRICS_DIR, protocol_splits, run_protocol, summary_row
 from src.utils import set_seed
 
 SEED = 42
@@ -187,19 +187,7 @@ def main() -> None:
     by_sensor.to_csv(METRICS_DIR / "rf_importances_by_sensor_b.csv", float_format="%.6g")
 
     # Tableau de synthèse modèle × protocole
-    rows = []
-    for s in summaries:
-        pf = s["per_fold"]
-        rows.append({
-            "model": s["model"], "protocol": s["protocol"], "n_folds": s["n_folds"],
-            **{f"{k}_{st}": pf[k][st] for k in ("accuracy", "f1_macro", "f1_weighted", "f1_Lie",
-                                                "train_time_s", "infer_ms_per_window",
-                                                "model_size_bytes") for st in ("mean", "std")},
-            "f1_Lie_n_folds": pf["f1_Lie"]["n_folds"],
-            "pooled_accuracy": s["pooled"]["accuracy"], "pooled_f1_macro": s["pooled"]["f1_macro"],
-            **{f"pooled_f1_{c}": v for c, v in s["pooled"]["f1_per_class"].items()},
-        })
-    table = pd.DataFrame(rows)
+    table = pd.DataFrame([summary_row(s) for s in summaries])
     table.to_csv(METRICS_DIR / "classic_summary.csv", index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
     print("\n" + table[["model", "protocol", "accuracy_mean", "accuracy_std", "f1_macro_mean",
