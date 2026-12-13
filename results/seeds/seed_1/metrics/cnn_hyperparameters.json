@@ -1,0 +1,17 @@
+{
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "batch_size": 128,
+  "max_epochs": 50,
+  "patience": 8,
+  "dropout": 0.5,
+  "seed": 1,
+  "validation_seed": 42,
+  "protocols": [
+    "b"
+  ],
+  "n_params": 105028,
+  "torch": "2.15.0+cpu",
+  "threads": 4,
+  "total_minutes": 3.8
+}

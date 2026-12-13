@@ -30,6 +30,8 @@ Usage :
   python -m src.deep --time-one-fold   # chronomètre un pli de (b) et estime la durée totale
   python -m src.deep                   # modèle « cnn » : protocoles (a) et (b), courbes, synthèse
   python -m src.deep --augment         # modèle « cnn_aug » : idem, avec inversions d'axes
+  python -m src.deep [--augment] --seed 0 --protocols b --out-dir results/seeds/seed_0
+                                       # autre graine, (b) seulement, sans rien écraser
 """
 
 import argparse
@@ -151,10 +153,15 @@ class CNNClassifier:
     """
 
     def __init__(self, groups: np.ndarray, n_classes: int = 4, seed: int = SEED,
-                 flip_groups: np.ndarray | None = None, flip_p: float = FLIP_P, **hp):
+                 flip_groups: np.ndarray | None = None, flip_p: float = FLIP_P,
+                 val_seed: int = SEED, **hp):
         self.groups = np.asarray(groups)
         self.n_classes = n_classes
+        # seed : initialisation, ordre des lots et inversions d'axes. val_seed : tirage de la
+        # séance de validation, gardé à 42 quand on fait varier seed, pour mesurer la seule
+        # variabilité de l'entraînement (même séance de validation que la référence).
         self.seed = seed
+        self.val_seed = val_seed
         self.flip_groups = flip_groups
         self.flip_p = flip_p
         self.hp = HPARAMS | hp
@@ -179,7 +186,7 @@ class CNNClassifier:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "CNNClassifier":
         torch.manual_seed(self.seed)  # même initialisation, quel que soit l'ordre des plis
         hp = self.hp
-        self.val_group_ = pick_validation_group(self.groups, self.seed)
+        self.val_group_ = pick_validation_group(self.groups, self.val_seed)
         is_val = self.groups == self.val_group_
         X_tr, y_tr, X_va, y_va = X[~is_val], y[~is_val], X[is_val], y[is_val]
 
@@ -280,12 +287,13 @@ class CNNClassifier:
 
 
 def make_factory(subject: np.ndarray, session: np.ndarray, n_classes: int,
-                 flip: np.ndarray | None = None):
+                 flip: np.ndarray | None = None, seed: int = SEED):
     """Fabrique pour run_protocol : groupes = séances (sujet-séance) des fenêtres d'entraînement.
-    flip : groupes d'axes (flip_groups) pour activer l'augmentation, sinon None."""
+    flip : groupes d'axes (flip_groups) pour activer l'augmentation, sinon None.
+    seed : graine de l'entraînement (la séance de validation reste tirée avec 42)."""
     group = np.char.add(np.char.add(subject.astype(str), "-"), session.astype(str))
     return lambda fold: CNNClassifier(group[fold.train_idx], n_classes=n_classes,
-                                      flip_groups=flip)
+                                      flip_groups=flip, seed=seed)
 
 
 def plot_learning_curves(hist: pd.DataFrame, best_epoch: int, title: str, out: Path) -> None:
@@ -322,7 +330,7 @@ def load_channel_names(path: Path) -> list[str]:
     return [str(c) for c in np.load(path)["channel_names"]]
 
 
-def time_one_fold(X, y, subject, session, classes, flip=None) -> None:
+def time_one_fold(X, y, subject, session, classes, flip=None, seed: int = SEED) -> None:
     """Chronomètre le pli S1 de (b) et extrapole la durée des deux protocoles.
 
     Estimation : temps par (fenêtre d'entraînement × époque) mesuré sur ce pli, multiplié par
@@ -330,7 +338,7 @@ def time_one_fold(X, y, subject, session, classes, flip=None) -> None:
     """
     folds = {p: list(protocol_splits(p, subject, session)) for p in ("a", "b")}
     fold = folds["b"][0]
-    clf = make_factory(subject, session, len(classes), flip)(fold)
+    clf = make_factory(subject, session, len(classes), flip, seed)(fold)
     t0 = time.perf_counter()
     clf.fit(X[fold.train_idx], y[fold.train_idx])
     dt = time.perf_counter() - t0
@@ -354,8 +362,17 @@ def main() -> None:
     p.add_argument("--augment", action="store_true",
                    help=f"inversions d'axes aléatoires à l'entraînement (p = {FLIP_P}), "
                         "modèle « cnn_aug »")
+    p.add_argument("--seed", type=int, default=SEED,
+                   help="graine de l'entraînement (initialisation, lots, inversions) ; la séance "
+                        "de validation reste tirée avec 42")
+    p.add_argument("--protocols", default="a,b", help="protocoles à lancer, ex. « b » ou « a,b »")
+    p.add_argument("--out-dir", type=Path, default=METRICS_DIR.parent,
+                   help="répertoire de sortie (metrics/ et figures/) ; autre que results/ pour "
+                        "ne rien écraser")
     a = p.parse_args()
-    set_seed(SEED)
+    protocols = [s.strip() for s in a.protocols.split(",") if s.strip()]
+    metrics_dir, fig_dir = a.out_dir / "metrics", a.out_dir / "figures"
+    set_seed(a.seed)
     make_deterministic()
 
     X, y, subject, session, classes = load(a.windows)
@@ -370,14 +387,15 @@ def main() -> None:
         print(f"Modèle « {name} » : chaque axe-capteur ({flip.max() + 1} groupes) inversé "
               f"avec p = {FLIP_P} à l'entraînement")
     if a.time_one_fold:
-        time_one_fold(X, y, subject, session, classes, flip)
+        time_one_fold(X, y, subject, session, classes, flip, a.seed)
         return
 
-    METRICS_DIR.mkdir(parents=True, exist_ok=True)
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"Graine {a.seed}, protocoles {protocols}, sorties dans {a.out_dir}")
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    fig_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.perf_counter()
     summaries = []
-    for protocol in ("a", "b"):
+    for protocol in protocols:
         histories = []
 
         def on_fold_end(fold, model, protocol=protocol, histories=histories):
@@ -389,7 +407,7 @@ def main() -> None:
                     f"1D-CNN{' avec inversions d’axes' if a.augment else ''}, protocole "
                     f"({protocol}), pli de test {fold.name} "
                     f"(validation interne : {model.val_group_})",
-                    FIG_DIR / f"learning_curves_{name}_{protocol}.png")
+                    fig_dir / f"learning_curves_{name}_{protocol}.png")
             return {"val_group": model.val_group_, "best_epoch": model.best_epoch_,
                     "n_epochs": model.n_epochs_, "best_val_f1_macro": model.best_val_f1_,
                     "n_params": n_parameters(model.model_),
@@ -397,29 +415,33 @@ def main() -> None:
 
         print(f"\nÉvaluation : {name}, protocole ({protocol})")
         summaries.append(run_protocol(protocol, name,
-                                      make_factory(subject, session, len(classes), flip),
-                                      X, y, subject, session, classes, on_fold_end=on_fold_end))
+                                      make_factory(subject, session, len(classes), flip, a.seed),
+                                      X, y, subject, session, classes, on_fold_end=on_fold_end,
+                                      metrics_dir=metrics_dir, fig_dir=fig_dir))
         pd.concat(histories)[["fold", "epoch", "train_loss", "val_loss", "val_f1_macro"]].to_csv(
-            METRICS_DIR / f"{name}_{protocol}_history.csv", index=False, float_format="%.6g")
+            metrics_dir / f"{name}_{protocol}_history.csv", index=False, float_format="%.6g")
     total_min = (time.perf_counter() - t_start) / 60
 
-    (METRICS_DIR / f"{name}_hyperparameters.json").write_text(
-        json.dumps({**HPARAMS, "seed": SEED, "n_params": n_parameters(m),
+    (metrics_dir / f"{name}_hyperparameters.json").write_text(
+        json.dumps({**HPARAMS, "seed": a.seed, "validation_seed": SEED, "protocols": protocols,
+                    "n_params": n_parameters(m),
                     **({"augment": "inversion d'axes", "flip_p": FLIP_P} if a.augment else {}),
                     "torch": torch.__version__, "threads": torch.get_num_threads(),
                     "total_minutes": round(total_min, 1)}, indent=2), encoding="utf-8")
 
-    # Tableau de synthèse : on part de results_summary.csv (ou, au premier lancement, de
-    # classic_summary.csv) et on remplace seulement les lignes du modèle courant.
-    base = METRICS_DIR / "results_summary.csv"
+    # Tableau de synthèse : on part de results_summary.csv du répertoire de sortie (ou, au
+    # premier lancement, de classic_summary.csv de référence, en lecture seule) et on remplace
+    # seulement les lignes du modèle et des protocoles lancés.
+    base = metrics_dir / "results_summary.csv"
     prev = pd.read_csv(base if base.exists() else METRICS_DIR / "classic_summary.csv")
-    table = pd.concat([prev[prev["model"] != name],
+    drop = (prev["model"] == name) & prev["protocol"].isin(protocols)
+    table = pd.concat([prev[~drop],
                        pd.DataFrame([summary_row(s) for s in summaries])], ignore_index=True)
     order = ["dummy", "rf", "svm", "cnn", "cnn_aug"]
     table["_rank"] = table["model"].map({m: i for i, m in enumerate(order)}).fillna(len(order))
     table = (table.sort_values(["_rank", "protocol"], kind="stable")
              .drop(columns="_rank").reset_index(drop=True))
-    table.to_csv(METRICS_DIR / "results_summary.csv", index=False, float_format="%.6g")
+    table.to_csv(metrics_dir / "results_summary.csv", index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
     print("\n" + table[["model", "protocol", "accuracy_mean", "accuracy_std", "f1_macro_mean",
                         "f1_macro_std", "f1_Lie_mean", "pooled_f1_macro", "pooled_f1_Lie",

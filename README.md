@@ -93,9 +93,13 @@ Windows à 8 cœurs, CPU) :
 | 8 | `python -m src.deep --augment` | ~19 min |
 | 9 | `python -m src.timing` | 10,8 min (réentraîne 4 modèles sur 1 fil, puis mesure) |
 | 10 | `python -m src.report` | ~8 s |
+| 11 | `python -m src.diagram` | ~5 s |
+| 12 | `python -m src.deep [--augment] --seed k --protocols b --out-dir results/seeds/seed_k`, pour k = 0, 1, 2 et avec / sans `--augment` | 34 min pour les 6 lancements |
+| 13 | `python -m src.seeds` | ~4 s |
 
-Total sans le téléchargement : environ 55 min (contre environ 113 min avec le réglage
-complet de l'étape 5). `python -m src.timing --plot-only` redessine `timing.png` à partir de
+Total sans le téléchargement et sans les étapes 12–13 : environ 55 min (contre environ
+113 min avec le réglage complet de l'étape 5). Les étapes 12–13 mesurent la variabilité du
+CNN selon la graine (protocole (b)), sans toucher aux résultats de référence (graine 42). `python -m src.timing --plot-only` redessine `timing.png` à partir de
 `timing.csv` sans refaire les mesures.
 
 Limite connue : les résultats du CNN sont déterministes pour un nombre de fils PyTorch donné
@@ -104,9 +108,11 @@ Limite connue : les résultats du CNN sont déterministes pour un nombre de fils
 `results/metrics/timing.csv`). Les sommes en virgule flottante ne sont pas faites dans le
 même ordre, et l'entraînement amplifie ces écarts. La RF et le SVM ne sont pas concernés.
 
-Les figures du rapport (`results/figures/report/`, PNG 300 dpi et PDF, largeur d'une colonne
-IEEE, police de 8 pt) et le tableau `results/metrics/table_report.md` sont produits par
-l'étape 10 à partir des résultats déjà sauvegardés.
+Les figures du rapport sont dans `results/figures/report/` : PNG 300 dpi et PDF, en anglais
+avec le point décimal, police de 8 pt. Elles font la largeur d'une colonne IEEE ; le schéma
+`system_overview` fait la largeur d'une double colonne (18 cm). Les tableaux
+`results/metrics/table_report.md` (français) et `table_report_en.md` (anglais) sont produits
+par les étapes 10 et 11, à partir des résultats déjà sauvegardés.
 
 ## Structure
 

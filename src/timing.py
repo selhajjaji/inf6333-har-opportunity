@@ -127,14 +127,15 @@ def measure(pipe, X_lat, X_all, classic: bool) -> list[dict]:
 def plot_timing(df: pd.DataFrame, out: Path) -> None:
     """Latence et débit, ms par fenêtre (échelle log) ; parts caractéristiques / prédiction.
 
-    Format du rapport : une colonne IEEE (8,8 cm), police de 8 pt, virgule décimale, 300 dpi.
+    Format du rapport : une colonne IEEE (8,8 cm), police de 8 pt, 300 dpi. Étiquettes en
+    anglais et point décimal (le rapport est rédigé en anglais).
     """
     plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "xtick.labelsize": 8,
                          "ytick.labelsize": 8, "legend.fontsize": 8, "pdf.fonttype": 42})
-    labels = {"rf": "RF", "svm": "SVM", "cnn": "CNN", "cnn_aug": "CNN\n+ inv."}
+    labels = {"rf": "RF", "svm": "SVM", "cnn": "CNN", "cnn_aug": "CNN\n+ flips"}
 
-    def fr(v):
-        return f"{v:.2g}".replace(".", ",")
+    def fmt(v):
+        return f"{v:.2g}"
 
     fig, axes = plt.subplots(1, 2, figsize=(8.8 / 2.54, 2.5), sharey=True)
     for ax, mode in zip(axes, ("latence", "débit")):
@@ -143,21 +144,21 @@ def plot_timing(df: pd.DataFrame, out: Path) -> None:
         feat = d["features_ms_per_window"].fillna(0).to_numpy()
         rest = d["total_ms_per_window"].to_numpy() - feat
         ax.bar(x, feat, color="#E69F00", edgecolor="black", lw=0.5, hatch="//",
-               label="Caractéristiques")
+               label="Feature extraction")
         ax.bar(x, rest, bottom=feat, color="#0072B2", edgecolor="black", lw=0.5,
-               label="Modèle (z-score et prédiction)")
+               label="Model (z-score and prediction)")
         for xi, tot in zip(x, d["total_ms_per_window"]):
-            ax.text(xi, tot * 1.2, fr(tot), ha="center", va="bottom", fontsize=8)
+            ax.text(xi, tot * 1.2, fmt(tot), ha="center", va="bottom", fontsize=8)
         ax.set_yscale("log")
         ax.set_xticks(x, [labels[m] for m in d.index])
-        ax.set_title("Latence\n(1 fenêtre à la fois)" if mode == "latence"
-                     else "Débit\n(lot de 5 164 fenêtres)")
+        ax.set_title("Latency\n(one window at a time)" if mode == "latence"
+                     else f"Throughput\n(batch of {int(d['n_windows'].iloc[0])} windows)")
         ax.grid(axis="y", alpha=0.3)
         ax.set_axisbelow(True)
     axes[0].set_ylim(0.1, 300)
     axes[0].yaxis.set_major_formatter(
-        matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace(".", ",")))
-    axes[0].set_ylabel("ms par fenêtre (1 fil)")
+        matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+    axes[0].set_ylabel("ms per window (1 thread)")
     handles, lab = axes[0].get_legend_handles_labels()
     fig.tight_layout(rect=(0, 0.1, 1, 1), w_pad=0.5)
     fig.legend(handles, lab, loc="lower center", ncol=2, frameon=False, handlelength=1.6,

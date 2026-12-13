@@ -1,0 +1,46 @@
+=== graine 0  ===
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+  [cnn | b] S1        acc 0.744  F1m 0.772  entr.  166.7 s
+  [cnn | b] S2        acc 0.903  F1m 0.921  entr.   57.8 s
+  [cnn | b] S3        acc 0.867  F1m 0.767  entr.   40.9 s
+  [cnn | b] S4        acc 0.353  F1m 0.341  entr.  101.5 s
+Durée totale : 6.2 min
+=== graine 0 --augment ===
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+  [cnn_aug | b] S1        acc 0.847  F1m 0.876  entr.  119.1 s
+  [cnn_aug | b] S2        acc 0.846  F1m 0.845  entr.   42.1 s
+  [cnn_aug | b] S3        acc 0.941  F1m 0.947  entr.   67.2 s
+  [cnn_aug | b] S4        acc 0.891  F1m 0.911  entr.   64.7 s
+Durée totale : 4.9 min
+=== graine 1  ===
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+  [cnn | b] S1        acc 0.853  F1m 0.882  entr.   47.5 s
+  [cnn | b] S2        acc 0.909  F1m 0.930  entr.   65.2 s
+  [cnn | b] S3        acc 0.811  F1m 0.663  entr.   60.9 s
+  [cnn | b] S4        acc 0.461  F1m 0.542  entr.   52.3 s
+Durée totale : 3.8 min
+=== graine 1 --augment ===
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+  [cnn_aug | b] S1        acc 0.825  F1m 0.855  entr.  109.7 s
+  [cnn_aug | b] S2        acc 0.880  F1m 0.907  entr.   71.8 s
+  [cnn_aug | b] S3        acc 0.939  F1m 0.945  entr.   98.1 s
+  [cnn_aug | b] S4        acc 0.858  F1m 0.888  entr.   84.0 s
+Durée totale : 6.1 min
+=== graine 2  ===
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+  [cnn | b] S1        acc 0.836  F1m 0.866  entr.   89.7 s
+  [cnn | b] S2        acc 0.886  F1m 0.894  entr.   83.5 s
+  [cnn | b] S3        acc 0.781  F1m 0.621  entr.   80.3 s
+  [cnn | b] S4        acc 0.437  F1m 0.430  entr.   69.0 s
+Durée totale : 5.4 min
+=== graine 2 --augment ===
+CNN1D : 105028 paramètres entraînables, state_dict 429982 octets ; PyTorch 2.15.0+cpu, 4 fils
+  [cnn_aug | b] S1        acc 0.830  F1m 0.852  entr.   93.2 s
+  [cnn_aug | b] S2        acc 0.915  F1m 0.932  entr.   84.0 s
+  [cnn_aug | b] S3        acc 0.944  F1m 0.949  entr.  101.1 s
+  [cnn_aug | b] S4        acc 0.942  F1m 0.951  entr.  123.9 s
+Durée totale : 6.8 min
+
+real	34m15.554s
+user	0m1.651s
+sys	0m6.177s

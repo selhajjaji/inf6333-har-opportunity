@@ -36,3 +36,6 @@ $RECYCLE.BIN/
 # --- Éditeurs ---
 .vscode/
 .idea/
+
+# --- Articles (PDF fournis pour la revue de littérature, non redistribués) ---
+sensors-*.pdf
