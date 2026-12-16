@@ -1,0 +1,22 @@
+PyTorch 2.15.0+cpu, 4 fils
+rf       S1 : F1 macro 0.925058 (référence 0.925058) OK [18 s]
+rf       S2 : F1 macro 0.941749 (référence 0.941749) OK [7 s]
+rf       S3 : F1 macro 0.724414 (référence 0.724414) OK [20 s]
+rf       S4 : F1 macro 0.951004 (référence 0.951004) OK [29 s]
+rf       somme des 4 plis = matrice cumulée de rf_b_summary.json : True
+svm      S1 : F1 macro 0.942237 (référence 0.942237) OK [35 s]
+svm      S2 : F1 macro 0.953908 (référence 0.953908) OK [32 s]
+svm      S3 : F1 macro 0.663311 (référence 0.663311) OK [21 s]
+svm      S4 : F1 macro 0.909560 (référence 0.909560) OK [23 s]
+svm      somme des 4 plis = matrice cumulée de svm_b_summary.json : True
+cnn      S1 : F1 macro 0.866057 (référence 0.866057) OK [96 s]
+cnn      S2 : F1 macro 0.948491 (référence 0.948491) OK [121 s]
+cnn      S3 : F1 macro 0.583854 (référence 0.583854) OK [172 s]
+cnn      S4 : F1 macro 0.320221 (référence 0.320221) OK [152 s]
+cnn      somme des 4 plis = matrice cumulée de cnn_b_summary.json : True
+cnn_aug  S1 : F1 macro 0.838371 (référence 0.838371) OK [107 s]
+cnn_aug  S2 : F1 macro 0.937944 (référence 0.937944) OK [69 s]
+cnn_aug  S3 : F1 macro 0.943976 (référence 0.943976) OK [147 s]
+cnn_aug  S4 : F1 macro 0.951448 (référence 0.951448) OK [162 s]
+cnn_aug  somme des 4 plis = matrice cumulée de cnn_aug_b_summary.json : True
+Écrit : results\metrics\confusion_by_fold_b.csv
